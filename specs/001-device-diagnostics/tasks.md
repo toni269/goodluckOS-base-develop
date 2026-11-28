@@ -139,5 +139,6 @@ verification workflow before merge.
   and requires both GitHub Actions checks against the current base branch.
 - [Protect develop](https://github.com/toni269/goodluckOS-base-develop/rules/28291418) is active.
   GitHub requires a pull request, allows squash merges, and blocks deletion and force pushes.
-  The current workflow runs mandatory checks for pull requests targeting `main`.
+  The workflow runs both checks for pull requests targeting `main` or `develop`. The
+  checks are required by the ruleset for `main`.
 - GitHub reported PR #1 open and mergeable after both required checks succeeded. T021 is complete.
