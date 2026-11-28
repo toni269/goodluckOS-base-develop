@@ -1,12 +1,3 @@
-<!--
-Sync Impact Report
-Version change: 1.10.0 → 1.11.0
-Modified principles: none.
-Added principle: VIII. Readable Code and Comments.
-Added sections: none.
-Removed sections: none.
-Follow-up TODOs: none.
--->
 # goodluckOS App Template Constitution
 
 ## Core Principles
@@ -145,6 +136,12 @@ it MUST link the relevant issue or specification and describe any compatibility 
 
 ### Branch Validation
 
+Before starting work on a specification, developers MUST create a dedicated feature branch
+from `develop`. Specification, planning, and implementation work MUST proceed on that feature
+branch while the specification is in progress. For an active specification started from another
+base, developers MUST carry its existing changes to a feature branch created from `develop`
+before resuming work.
+
 The repository MUST route changes to its default branch through merge requests. Before merging,
 required CI checks MUST pass for the proposed change against the current target branch. CI MUST
 run the test suite with coverage reporting, lint checks, and formatting checks. CI MUST build the
@@ -167,4 +164,4 @@ MINOR for new principles or materially expanded requirements, and PATCH for chan
 the meaning of existing requirements. Preserve the ratification date and update the last amended date
 for each amendment. Remove the temporary Sync Impact Report before committing the constitution.
 
-**Version**: 1.11.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-11-28
+**Version**: 1.12.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-11-28
