@@ -64,8 +64,8 @@ inventory and a slow source. Check statuses and timing, then navigate and exit.
 ## Phase 5 — Cross-cutting verification
 
 - [X] T020 Version and document local post-commit and successful-pull checks, including merge, rebase, fast-forward and already-up-to-date pulls, in `.githooks/post-commit`, `scripts/git-pull-check.sh`, `scripts/check-local.sh` and `README.md`. Run tests with coverage and lint independently and report both outcomes.
-- [ ] T021 Add required merge validation for test/coverage, lint, formatting and ARMv7 packaging in `.github/workflows/build.yml`, including revalidation against the current target. Verify branch protection through repository settings and record any permission blocker in the merge request verification notes described in `README.md`.
-- [ ] T022 Check native build/test/coverage, lint, formatting, Buildx export and downloaded artifact verification against `specs/001-device-diagnostics/quickstart.md`. Verify that `README.md` documents customization and installation and that `LICENSE` and `NOTICE.md` preserve licensing and attribution.
+- [X] T021 Add required merge validation for test/coverage, lint, formatting and ARMv7 packaging in `.github/workflows/build.yml`, including revalidation against the current target. Verify branch protection through repository settings and record any permission blocker in the merge request verification notes described in `README.md`.
+- [X] T022 Check native build/test/coverage, lint, formatting, Buildx export and downloaded artifact verification against `specs/001-device-diagnostics/quickstart.md`. Verify that `README.md` documents customization and installation and that `LICENSE` and `NOTICE.md` preserve licensing and attribution.
 - [X] T023 Run the maintainer GA36 smoke test in `specs/001-device-diagnostics/quickstart.md`, including identification of the firmware version source, Puppy icon, offline timed launch, controller navigation and exit. Record results and any outstanding checks in the merge request verification notes described in `README.md`.
 
 ## Dependencies and execution order
@@ -100,9 +100,11 @@ verification workflow before merge.
 - The in-memory snapshot retains typed metadata alongside the formatted rows. Host fixtures
   verify exact mount capacity in bytes, mount ID and device association, and independent
   sensor and controller identity.
-- GitHub reports that `main` is unprotected. The workflow defines the checks locally,
-  but GitHub did not find the workflow by filename and listed no current diagnostics artifact.
-  T021 and T022 remain open for branch protection and verification of a GitHub Actions download.
+- [PR #1](https://github.com/toni269/goodluckOS-base-develop/pull/1) passed both checks
+  in [Actions run 46131317643](https://github.com/toni269/goodluckOS-base-develop/actions/runs/46131317643)
+  for revision `a4f8f67cb9be66745a91ba06116b022b4cda1dc7`. Downloaded the
+  `device-diagnostics-armhf` artifact from that run and verified it with
+  `make check-package`. T022 is complete.
 - Copied and compared all five payload files on the connected GA36 over MTP. After the
   maintainer enabled execution, Puppy showed the icon, the app showed its splash briefly
   after Puppy's launch animation, and the maintainer could access all six categories and
@@ -130,31 +132,13 @@ verification workflow before merge.
   threshold and held-stick repetition with host regression tests. The maintainer confirmed
   vertical scrolling with both sticks in Storage on the updated GA36 build.
 
-## Remaining work on GitHub
+## GitHub branch protection
 
-The local commits contain the workflow and the GA36 validation results. Use a feature
-branch and a pull request targeting `main` to finish T021 and T022.
-
-1. Create a feature branch at the latest local commit, publish that branch, and open the
-   pull request. Wait for `build-device-diagnostics` to run against the PR. Record the PR
-   and successful run links and the verified commit SHA in the verification notes.
-2. **T021** With repository administrator access, protect `main` with a branch rule
-   that requires a pull request and both checks from the run: `Host tests, coverage, lint
-   and formatting` and `ARMv7 build and package`. Use the exact check names shown on the
-   PR. Require the branch to be up to date before merging, or use the merge queue. Verify
-   the rule applies to `main` and that GitHub requires the checks on the current PR revision.
-   Record any permissions or plan limitation that prevents this.
-3. **T022** From the successful run for that revision, download the
-   `device-diagnostics-armhf` artifact. From the repository root, verify the extracted
-   payload with the following commands. The package check must include the hidden Puppy
-   launcher directory, the matching executable and icon, and the license and notice files.
-
-   ```sh
-   artifact_dir=$(mktemp -d /tmp/ga36-actions.XXXXXXXX)
-   run_id=123456789 # Replace with the ID of the successful Actions run.
-   gh run download "$run_id" --name device-diagnostics-armhf --dir "$artifact_dir"
-   make check-package PACKAGE_DIR="$artifact_dir"
-   ```
-
-4. Mark T021 and T022 complete once the rule and the downloaded artifact are verified.
-   Include those results and the previously recorded GA36 smoke test in the PR description.
+- [Protect main](https://github.com/toni269/goodluckOS-base-develop/rules/28291506) is active.
+  GitHub requires a pull request, allows merge commits, blocks deletion and force pushes,
+  and requires both GitHub Actions checks against the current base branch.
+- [Protect develop](https://github.com/toni269/goodluckOS-base-develop/rules/28291418) is active.
+  GitHub requires a pull request, allows squash merges, and blocks deletion and force pushes.
+  The workflow runs both checks for pull requests targeting `main` or `develop`. The
+  checks are required by the ruleset for `main`.
+- GitHub reported PR #1 open and mergeable after both required checks succeeded. T021 is complete.
