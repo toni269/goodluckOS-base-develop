@@ -1,69 +1,125 @@
-# mediabox
+# goodluckOS App Template
 
-A small media app for goodluckOS, tested on an **R36S clone (GA36-MB, Allwinner A23)**: an MP3 player, a PDF reader and
-an MP4 / MKV / AVI video player in one 640x480 controller-driven app.
+A starting point for developing goodluckOS apps for the GA36 handheld. The sample uses C11,
+SDL2, and SDL2_ttf, with a 640 × 480 interface, GA36-MB controller mapping, and a Puppy menu
+launcher. The device build targets 32-bit ARMv7 Linux (armhf).
 
-*(Türkçe özet için aşağıya bakın / Turkish summary below.)*
+The sample opens a splash and displays six categories of device diagnostics collected at startup.
+Use the D-pad, either analog stick or the arrow keys to navigate. Press B or Esc to exit.
+Press **X** on GA36 or **F2** on desktop to save the displayed snapshot as a timestamped
+`diagnostics-*.txt` file in HOME. On the GA36, find it under **GA36MB → HOME** over USB.
+See the [feature specification](specs/001-device-diagnostics/spec.md).
 
-## Features
-- **Music**: MP3 playback with progress bar, seek, previous/next, shuffle and repeat. Keeps playing while you browse.
-- **Books**: PDF reader (MuPDF) with zoom, panning and automatic "continue where you left off".
-- **Videos**: H.264 / MPEG-4 video with AAC / MP3 / AC3 / Vorbis / Opus audio, seek, volume, fit/fill.
-- **Two interface languages**: English (default) and Turkish. Press **Y** on the main menu or pick the *Language* tile.
-- Folder browser (no giant flat lists), internal and external SD card supported.
-- No extra libraries needed on the console: FFmpeg and MuPDF are linked statically.
- 
-## Quick start
-> [!NOTE]
-> **No need to build Mediabox yourself!**
->
-> Precompiled binaries are available on the [**Latest Releases**](https://github.com/lw10a/Mediabox-goodluckOS/releases/latest) page.
->
-> Download `mediabox` and `mediabox.puppy` directly from Releases and follow the installation steps above. No Docker or cross-compilation required!
+## Build and run on Linux
 
+Install the dependencies on Debian or Ubuntu, then run these commands from the repository root:
 
-Full instructions: **[docs/USER_GUIDE.md](docs/USER_GUIDE.md)** (English) ·
-**[docs/KULLANIM_KILAVUZU.md](docs/KULLANIM_KILAVUZU.md)** (Türkçe).
-
-For developers: **[ARCHITECTURE.md](ARCHITECTURE.md)** explains how the app works inside, and
-**[CONTRIBUTING.md](CONTRIBUTING.md)** explains how to build, test and send changes.
-
-## Controls at a glance
-| Where | Keys |
-|---|---|
-| Menus | Up/Down choose, **A** open, **B** back, **L/R** page, **Start** now playing, **Y** language (main menu) |
-| Music | **A** pause, Left/Right seek 10 s, **L/R** previous/next, **X** shuffle, **Y** repeat, **Select** stop |
-| Video | **A** pause, Left/Right seek 10 s, **L/R** seek 1 min, Up/Down volume, **X** fit/fill, **B** quit |
-| PDF | **L/R** page, **L2/R2** 10 pages, **A** zoom, **X** fit page, D-pad pan, **B** back |
-
-## Repository layout
-```
-src/mediabox.c               the whole application (C, SDL2)
-Dockerfile                   builds MuPDF + a minimal static FFmpeg, then mediabox (armhf)
-.github/workflows/build.yml  GitHub Actions workflow that runs the Dockerfile
-mediabox.puppy               launcher entry for the goodluckOS / kennel menu
-docs/USER_GUIDE.md           user guide (English)
-docs/KULLANIM_KILAVUZU.md    kullanım kılavuzu (Türkçe)
-ARCHITECTURE.md              internal structure: screens, players, threads, data flow
-CONTRIBUTING.md              how to build, test and contribute
-LICENSE                      GNU AGPL-3.0-or-later
-NOTICE.md                    third-party components and licenses
+```sh
+sudo apt install build-essential pkg-config libsdl2-dev libsdl2-ttf-dev fonts-dejavu-core
+make
+./build/device-diagnostics
 ```
 
-## Settings and data on the console
-- Language: `/home/player/.config/mediabox/settings.cfg` (`lang=en` or `lang=tr`)
-- PDF reading position: `/home/player/.config/mediabox/progress.tsv`
+The sample looks for Inter in the goodluckOS font paths and DejaVu Sans in the standard Debian
+font path. To try another font, run `APP_FONT=/path/to/font.ttf ./build/device-diagnostics`.
 
-## Licensing
-mediabox is licensed under the **GNU Affero General Public License v3.0 or later**; see [LICENSE](LICENSE).
-The binary contains **MuPDF (AGPL-3.0)** and **FFmpeg (LGPL-2.1+)**, which is why the AGPL applies. Details and the
-list of third-party components are in [NOTICE.md](NOTICE.md).
+## Build and install on the GA36
 
----
+Run **build-device-diagnostics** in GitHub Actions and download the
+`device-diagnostics-armhf` artifact. To build and verify the same payload locally:
 
-## Türkçe özet
-R36S klon konsolu (goodluckOS) için MP3 oynatıcı, PDF okuyucu ve MP4/MKV/AVI video oynatıcı. Arayüz **İngilizce
-(varsayılan)** ve **Türkçe**; ana menüde **Y** tuşuyla ya da *Dil* kutusuyla değişir. Kurulum ve tuşlar için
-[docs/KULLANIM_KILAVUZU.md](docs/KULLANIM_KILAVUZU.md) dosyasına bakın. Geliştiriciler için
-[ARCHITECTURE.md](ARCHITECTURE.md) ve [CONTRIBUTING.md](CONTRIBUTING.md) dosyaları var; lisans AGPL-3.0'dır
-([LICENSE](LICENSE)).
+```sh
+docker buildx build --platform linux/arm/v7 --target out --output type=local,dest=dist .
+make check-package PACKAGE_DIR=dist
+```
+
+Buildx needs ARMv7 execution support. GitHub Actions configures QEMU. Extract the artifact
+into the console's HOME tree, including the hidden `.local` directory. On the console,
+run `chmod +x /home/player/ports/device-diagnostics/device-diagnostics` if needed.
+
+Reopen Puppy and select **GA36 Device Diagnostics** under **System**. Its splash transitions
+automatically to the readings. Browse with the D-pad or either analog stick and press B to return to Puppy. The app
+uses SDL2, SDL2_ttf and a font from the device's existing font paths. Follow the
+[quickstart](specs/001-device-diagnostics/quickstart.md) to verify the package and device behavior.
+
+## Create an app from the template
+
+1. Start with a copy of the repository and choose an app name and executable name.
+2. Use [src/main.c](src/main.c) as the starting point. It initializes SDL, loads the font and
+   controller, and runs the input and drawing loop. Keep new code grouped by feature or
+   responsibility as the app grows.
+3. If you rename the executable, update [Makefile](Makefile), [Dockerfile](Dockerfile),
+   the [build workflow](.github/workflows/build.yml), and the installation instructions.
+   Rename the `.puppy` file and update its `NAME`, `CATEGORY`, `DESCRIPTION`, and
+   `COMMAND`. Set `COMMAND` to the full installed executable path.
+4. Ship a representative Puppy icon and a startup splash screen with the same visual identity.
+   Verify on the GA36 that the menu shows the icon and the splash screen gives way to the app.
+5. Keep [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md). The template derives from Mediabox and
+   retains its GNU AGPL v3.0-or-later license.
+
+## Contribute and test changes
+
+Follow the [project constitution](.specify/memory/constitution.md) for test-first development,
+format-on-save, linting, branch validation, and cohesive commits. Write documentation in English.
+
+Use a branch and open a merge request explaining what changed, why, and how you verified it.
+For device tests, record the device model, goodluckOS version, build or commit, and the result.
+For bugs, include reproduction steps, expected behavior, and actual behavior. For build failures,
+include the relevant Actions log excerpt.
+
+Enable EditorConfig format-on-save in your editor and configure clang-format 19 for C with the
+repository's shared style. Install `clang-format-19` or set `CLANG_FORMAT` to its path. Run `make lint` and `make format-check` locally before submitting changes.
+
+Enable the versioned commit hook and checked pull command:
+
+```sh
+git config core.hooksPath .githooks
+git config alias.pull-checked '!sh scripts/git-pull-check.sh'
+```
+
+Use `git pull-checked` for checked pulls, including when the branch is already up to date.
+The post-commit hook and checked pull run coverage and lint independently. CI also runs
+formatting and verifies the ARMv7 artifact. In repository settings, require both workflow jobs
+and require branches to be up to date before merging to `main` (or use the merge queue).
+Record any checks that could not be verified in the merge request.
+
+## Work with Spec Kit
+
+This repository is already initialized with Spec Kit 1.2.1 and the Codex integration. Open the
+repository root in your assistant. In Codex, invoke these skills in chat.
+
+| Skill | When to use it |
+| --- | --- |
+| `$speckit-constitution` | Update project rules. |
+| `$speckit-specify` | Describe a feature and its acceptance criteria. |
+| `$speckit-clarify` | Resolve questions about the specification before planning. |
+| `$speckit-plan` | Prepare the technical plan. |
+| `$speckit-tasks` | Create ordered tasks with tests before implementation. |
+| `$speckit-analyze` | Check consistency across the specification, plan, and tasks. |
+| `$speckit-implement` | Execute the tasks and verify the results. |
+
+Feature specifications and plans live in `specs/`. The constitution, templates, and shared scripts
+live in `.specify/`. See the [Spec Kit command guide](https://github.github.com/spec-kit/overview/core.html).
+
+### Switch AI assistants
+
+With [uv](https://docs.astral.sh/uv/) installed, install the Specify CLI version used by this template:
+
+```sh
+uv tool install specify-cli --from git+https://github.com/github/spec-kit.git@v1.2.1
+```
+
+Install or configure the assistant you want to use. From the repository root, list the available
+integrations and switch to the one you want. This example selects Claude Code:
+
+```sh
+specify integration list
+specify integration switch claude
+specify integration status
+git status --short
+git diff
+```
+
+Review the generated or changed files before committing them. Open the repository in the new
+assistant and use its Spec Kit command syntax. To switch back, run `specify integration switch codex`.
+See the [official integration reference](https://github.github.com/spec-kit/integrations/cli.html).
