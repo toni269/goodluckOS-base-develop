@@ -114,7 +114,7 @@ verification workflow before merge.
   ARMv7 Processor rev 5 (v7l). The memory reading was 494.11 MiB total and
   441.39 MiB available at the time of the shell check.
 - Added analog stick navigation with a dead zone. Host tests cover direction changes,
-  scrolling and the dead zone. Physical stick verification is pending.
+  scrolling and the dead zone. See the on-device results below.
 - FR-008 was added after the initial device test. Host tests verify TXT export,
   display values and availability, storing a second report, and a failed save.
   The maintainer retrieved a TXT produced by the app on the GA36, confirming export and
@@ -129,3 +129,32 @@ verification workflow before merge.
   The firmware's SDL mapping matches the app mapping. Added a lower vertical activation
   threshold and held-stick repetition with host regression tests. The maintainer confirmed
   vertical scrolling with both sticks in Storage on the updated GA36 build.
+
+## Remaining work on GitHub
+
+The local commits contain the workflow and the GA36 validation results. Use a feature
+branch and a pull request targeting `main` to finish T021 and T022.
+
+1. Create a feature branch at the latest local commit, publish that branch, and open the
+   pull request. Wait for `build-device-diagnostics` to run against the PR. Record the PR
+   and successful run links and the verified commit SHA in the verification notes.
+2. **T021** With repository administrator access, protect `main` with a branch rule
+   that requires a pull request and both checks from the run: `Host tests, coverage, lint
+   and formatting` and `ARMv7 build and package`. Use the exact check names shown on the
+   PR. Require the branch to be up to date before merging, or use the merge queue. Verify
+   the rule applies to `main` and that GitHub requires the checks on the current PR revision.
+   Record any permissions or plan limitation that prevents this.
+3. **T022** From the successful run for that revision, download the
+   `device-diagnostics-armhf` artifact. From the repository root, verify the extracted
+   payload with the following commands. The package check must include the hidden Puppy
+   launcher directory, the matching executable and icon, and the license and notice files.
+
+   ```sh
+   artifact_dir=$(mktemp -d /tmp/ga36-actions.XXXXXXXX)
+   run_id=123456789 # Replace with the ID of the successful Actions run.
+   gh run download "$run_id" --name device-diagnostics-armhf --dir "$artifact_dir"
+   make check-package PACKAGE_DIR="$artifact_dir"
+   ```
+
+4. Mark T021 and T022 complete once the rule and the downloaded artifact are verified.
+   Include those results and the previously recorded GA36 smoke test in the PR description.
